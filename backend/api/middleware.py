@@ -34,6 +34,10 @@ class PendingUserGateMiddleware:
         "/admin/",     # allow admin UI
         "/static/",
         "/media/",
+
+        # ✅ Added for Menu Management testing
+        "/api/inventory",
+   
     }
 
     APPROVED_ROLES = {"admin", "manager", "staff"}

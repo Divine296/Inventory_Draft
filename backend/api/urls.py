@@ -1,4 +1,5 @@
-from django.urls import path
+from django.urls import path, include
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from . import views_auth as auth_views
 from . import views_verify as verify_views
 from . import views_menu as menu_views
@@ -6,7 +7,10 @@ from . import views_users as user_views
 from . import views_face as face_views
 
 urlpatterns = [
+    # Health endpoint
     path("health/", auth_views.health, name="health"),
+
+    # --- Auth ---
     path("auth/login", auth_views.auth_login, name="auth_login"),
     path("auth/logout", auth_views.auth_logout, name="auth_logout"),
     path("auth/register", auth_views.auth_register, name="auth_register"),
@@ -22,7 +26,7 @@ urlpatterns = [
     path("auth/google", auth_views.auth_google, name="auth_google"),
     path("auth/me", auth_views.auth_me, name="auth_me"),
 
-    # Verification endpoints
+    # --- Verification ---
     path("verify/status", verify_views.verify_status, name="verify_status"),
     path("verify/upload", verify_views.verify_upload, name="verify_upload"),
     path("verify/resend-token", verify_views.verify_resend_token, name="verify_resend_token"),
@@ -31,13 +35,13 @@ urlpatterns = [
     path("verify/reject", verify_views.verify_reject, name="verify_reject"),
     path("verify/headshot/<uuid:request_id>", verify_views.verify_headshot, name="verify_headshot"),
 
-    # Menu endpoints
+    # --- Menu ---
     path("menu/items", menu_views.menu_items, name="menu_items"),
     path("menu/items/<str:item_id>", menu_views.menu_item_detail, name="menu_item_detail"),
     path("menu/items/<str:item_id>/availability", menu_views.menu_item_availability, name="menu_item_availability"),
     path("menu/items/<str:item_id>/image", menu_views.menu_item_image, name="menu_item_image"),
 
-    # Users endpoints
+    # --- Users ---
     path("users", user_views.users, name="users"),
     path("users/<uuid:user_id>", user_views.user_detail, name="user_detail"),
     path("users/<uuid:user_id>/status", user_views.user_status, name="user_status"),
@@ -45,7 +49,7 @@ urlpatterns = [
     path("users/roles", user_views.user_roles, name="user_roles"),
     path("users/roles/<str:value>", user_views.user_role_config, name="user_role_config"),
 
-    # Face registration/login
+    # --- Face ---
     path("auth/face-register", face_views.face_register, name="face_register"),
     path("auth/face-login", face_views.face_login, name="face_login"),
     path("auth/face-unregister", face_views.face_unregister, name="face_unregister"),

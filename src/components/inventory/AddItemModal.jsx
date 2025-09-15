@@ -1,4 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import api from "@/api"; // Axios instance with token
 import {
   Dialog,
   DialogContent,
@@ -6,21 +9,22 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
+} from "@/components/ui/select";
 
-const AddItemModal = ({ open, onOpenChange, onAddItem }) => {
+const AddItemModal = ({ open, onOpenChange }) => {
+  const [categories, setCategories] = useState([]);
+  const [units, setUnits] = useState([]);
+
   const {
     register,
     handleSubmit,
@@ -29,36 +33,39 @@ const AddItemModal = ({ open, onOpenChange, onAddItem }) => {
     formState: { errors },
   } = useForm();
 
-  const categories = [
-    'Grains',
-    'Meat',
-    'Vegetables',
-    'Dairy',
-    'Condiments',
-    'Baking',
-    'Fruits',
-  ];
+  // Fetch categories and units from backend
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [catRes, unitRes] = await Promise.all([
+          api.get("categories/"),
+          api.get("units/"),
+        ]);
+        setCategories(catRes.data);
+        setUnits(unitRes.data);
+      } catch (error) {
+        console.error("Failed to fetch categories or units", error);
+        toast.error("Failed to load categories or units");
+      }
+    };
 
-  const units = [
-    'kg',
-    'g',
-    'lbs',
-    'oz',
-    'liters',
-    'ml',
-    'pieces',
-    'boxes',
-    'cans',
-    'bottles',
-    'bags',
-    'cups',
-  ];
+    if (open) fetchData(); // fetch when modal opens
+  }, [open]);
 
-  const onSubmit = (data) => {
-    onAddItem(data);
-    reset();
-    onOpenChange(false);
-    toast.success(`${data.name} has been added to inventory`);
+  const onSubmit = async (data) => {
+    try {
+      await api.post("items/", data); // POST to backend
+      toast.success(`${data.name} has been added to inventory`);
+      reset();
+      onOpenChange(false);
+    } catch (error) {
+      console.error(error);
+      if (error.response?.status === 401) {
+        toast.error("Unauthorized! Please login again.");
+      } else {
+        toast.error("Failed to add item. Please try again.");
+      }
+    }
   };
 
   const handleCancel = () => {
@@ -75,103 +82,107 @@ const AddItemModal = ({ open, onOpenChange, onAddItem }) => {
             Enter the details for the new inventory item.
           </DialogDescription>
         </DialogHeader>
+
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {/* Name & Category */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="name">Item Name</Label>
               <Input
                 id="name"
-                {...register('name', { required: 'Item name is required' })}
+                {...register("name", { required: true })}
                 placeholder="e.g., Rice"
               />
               {errors.name && (
                 <span className="text-sm text-destructive">
-                  {errors.name.message}
+                  Item name is required
                 </span>
               )}
             </div>
+
             <div>
               <Label htmlFor="category">Category</Label>
-              <Select onValueChange={(value) => setValue('category', value)}>
+              <Select onValueChange={(value) => setValue("category", value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category} value={category}>
-                      {category}
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.id || cat} value={cat.name || cat}>
+                      {cat.name || cat}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
+
+          {/* Current Stock & Min Threshold */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="currentStock">Current Stock</Label>
               <Input
                 id="currentStock"
                 type="number"
-                {...register('currentStock', {
-                  required: 'Current stock is required',
-                  min: { value: 0, message: 'Stock cannot be negative' },
-                })}
+                {...register("currentStock", { required: true, min: 0 })}
                 placeholder="0"
               />
               {errors.currentStock && (
                 <span className="text-sm text-destructive">
-                  {errors.currentStock.message}
+                  Stock is required
                 </span>
               )}
             </div>
+
             <div>
               <Label htmlFor="minThreshold">Min Threshold</Label>
               <Input
                 id="minThreshold"
                 type="number"
-                {...register('minThreshold', {
-                  required: 'Minimum threshold is required',
-                  min: { value: 0, message: 'Threshold cannot be negative' },
-                })}
+                {...register("minThreshold", { required: true, min: 0 })}
                 placeholder="0"
               />
               {errors.minThreshold && (
                 <span className="text-sm text-destructive">
-                  {errors.minThreshold.message}
+                  Threshold is required
                 </span>
               )}
             </div>
           </div>
+
+          {/* Unit & Supplier */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="unit">Unit</Label>
-              <Select onValueChange={(value) => setValue('unit', value)}>
+              <Select onValueChange={(value) => setValue("unit", value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select unit" />
                 </SelectTrigger>
                 <SelectContent>
                   {units.map((unit) => (
-                    <SelectItem key={unit} value={unit}>
-                      {unit}
+                    <SelectItem key={unit.id || unit} value={unit.name || unit}>
+                      {unit.name || unit}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
+
             <div>
               <Label htmlFor="supplier">Supplier</Label>
               <Input
                 id="supplier"
-                {...register('supplier', { required: 'Supplier is required' })}
+                {...register("supplier", { required: true })}
                 placeholder="e.g., Global Foods"
               />
               {errors.supplier && (
                 <span className="text-sm text-destructive">
-                  {errors.supplier.message}
+                  Supplier is required
                 </span>
               )}
             </div>
           </div>
+
           <DialogFooter>
             <Button type="button" variant="outline" onClick={handleCancel}>
               Cancel

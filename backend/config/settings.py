@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from datetime import timedelta
 from .settings_components import get_database, get_cors, get_jwt, get_email
 try:
     from dotenv import load_dotenv  # type: ignore
@@ -33,6 +34,8 @@ INSTALLED_APPS = [
 
     # Third-party
     "corsheaders",
+    "rest_framework", 
+    'rest_framework.authtoken', 
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
@@ -41,6 +44,8 @@ INSTALLED_APPS = [
     # Local apps
     "api",
     "accounts",
+    #"menu",
+    "inventory"
 ]
 
 # Keep middleware lightweight; omit session/auth/csrf
@@ -77,6 +82,20 @@ TEMPLATES = [
     }
 ]
 
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),  # adjust if needed
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=10),
+    "ALGORITHM": "HS256",  # must match token
+}
+
+
+
 WSGI_APPLICATION = "config.wsgi.application"
 
 # Database configuration (SQLite by default; supports MySQL/Postgres via env)
@@ -95,6 +114,14 @@ CORS_ALLOWED_ORIGINS, CORS_ALLOW_HEADERS = get_cors()
 
 # Django defaults
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
+
+# Password validation
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
 
 # JWT settings
 _jwt = get_jwt()
@@ -162,3 +189,12 @@ EMAIL_SUBJECT_PREFIX = _email["EMAIL_SUBJECT_PREFIX"]
 
 # Frontend base URL for building links in emails (password reset, verification)
 FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:8080")
+
+# --- Web Push / VAPID ---
+WEBPUSH_VAPID_PUBLIC_KEY = os.getenv("WEBPUSH_VAPID_PUBLIC_KEY", "").strip()
+WEBPUSH_VAPID_PRIVATE_KEY = os.getenv("WEBPUSH_VAPID_PRIVATE_KEY", "").strip()
+WEBPUSH_VAPID_SUBJECT = os.getenv("WEBPUSH_VAPID_SUBJECT", "mailto:josephformentera2@gmail.com")
+
+# Optional: simple guard to fail early if you forget the keys in prod
+if not DEBUG:
+    assert WEBPUSH_VAPID_PUBLIC_KEY and WEBPUSH_VAPID_PRIVATE_KEY, "Missing VAPID keys"
